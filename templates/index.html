@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shorts Studio</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <span>Shorts Studio</span>
+      </div>
+      <nav>
+        <button class="nav-item active"><span>⌁</span> Editor</button>
+        <button class="nav-item"><span>◫</span> Projects</button>
+        <button class="nav-item"><span>⚙</span> Settings</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="avatar">SC</div>
+        <div><strong>Creator</strong><small>Local workspace</small></div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AI VIDEO EDITOR</p>
+          <h1>Create shorts</h1>
+        </div>
+        <div class="service-status">
+          <span id="ollamaStatus" class="status-dot">Checking Ollama</span>
+          <span id="ffmpegStatus" class="status-dot">Checking FFmpeg</span>
+          <span id="geminiStatus" class="status-dot">Checking Gemini</span>
+          <span id="youtubeStatus" class="status-dot">YouTube not connected</span>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <div class="editor-column">
+          <form id="clipperForm" enctype="multipart/form-data">
+            <section class="card">
+              <div class="card-heading">
+                <div class="step">1</div>
+                <div><h2>Source video</h2><p>Upload a file or add a YouTube link</p></div>
+              </div>
+              <label class="source-tabs">
+                <input type="file" id="video" name="video" accept="video/*">
+                <span class="upload-icon">↑</span>
+                <strong id="uploadLabel">Drop a video here or browse</strong>
+                <small>MP4, MOV, MKV, WEBM</small>
+              </label>
+              <div class="divider"><span>or</span></div>
+              <label class="field">
+                <span>YouTube URL</span>
+                <input type="url" id="source" name="source" placeholder="https://youtube.com/watch?v=...">
+              </label>
+            </section>
+
+            <section class="card">
+              <div class="card-heading">
+                <div class="step">2</div>
+                <div><h2>Editing direction</h2><p>Choose how the AI should find and cut moments</p></div>
+              </div>
+              <div class="segmented" id="aiMode">
+                <label><input type="radio" name="aiMode" value="hybrid" checked><span>Hybrid AI</span></label>
+                <label><input type="radio" name="aiMode" value="ollama"><span>Ollama</span></label>
+                <label><input type="radio" name="aiMode" value="gemini"><span>Gemini</span></label>
+                <label><input type="radio" name="aiMode" value="rule_based"><span>Classic</span></label>
+              </div>
+              <div class="field-grid">
+                <label class="field"><span>Editing style</span>
+                  <select name="editingStyle">
+                    <option value="viral_podcast">Viral Podcast</option>
+                    <option value="cinematic">Cinematic</option>
+                    <option value="fast_viral">Fast Viral</option>
+                    <option value="educational">Educational</option>
+                    <option value="storytelling">Storytelling</option>
+                  </select>
+                </label>
+                <label class="field"><span>Language</span>
+                  <select name="language"><option value="auto">Auto detect</option><option value="en">English</option><option value="ml">Malayalam</option></select>
+                </label>
+                <label class="field"><span>Voiceover language</span>
+                  <select name="voiceoverLanguage">
+                    <option value="off">Keep original audio</option>
+                    {% for code, language in voiceover_languages.items() %}
+                    <option value="{{ code }}">{{ language.name }}{% if language.tier == "preview" %} (Preview){% endif %}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="field"><span>Cutting mode</span>
+                  <select name="mode"><option value="smart">Smart pauses</option><option value="podcast">Podcast</option><option value="even">Even chunks</option></select>
+                </label>
+                <label class="field"><span>Frame</span>
+                  <select name="fit"><option value="crop">Center crop</option><option value="blur">Blurred background</option><option value="split">Podcast split</option><option value="headline">Headline</option><option value="none">Original</option></select>
+                </label>
+              </div>
+              <p class="voiceover-help">When selected, Ollama translates the transcript locally and Indic-Speak replaces the clip's original audio. First use downloads about 6.6 GB. Install the optional packages with <code>pip install -r requirements-voiceover.txt</code>, then accept the <a href="https://huggingface.co/bodhan-ai/indic-speak" target="_blank" rel="noopener">Indic-Speak model terms</a> and sign in to Hugging Face.</p>
+            </section>
+
+            <section class="card">
+              <div class="card-heading">
+                <div class="step">3</div>
+                <div><h2>Output settings</h2><p>Fine-tune the generated clips</p></div>
+              </div>
+              <div class="field-grid">
+                <label class="field"><span>Clip length: <b id="lengthValue">35s</b></span>
+                  <input type="range" id="length" name="length" min="15" max="60" value="35">
+                </label>
+                <label class="field"><span>Maximum clips</span>
+                  <input type="number" name="maxClips" min="1" max="20" value="5">
+                </label>
+                <label class="field"><span>Caption style</span>
+                  <select name="subtitleStyle">
+                    <option value="tiktok_yellow">TikTok Yellow</option>
+                    <option value="clean_white">Clean White</option>
+                    <option value="neon_green">Neon Green</option>
+                    <option value="cinema_box">Cinema Box</option>
+                    <option value="none">No captions</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Caption size: <b id="captionSizeValue">42</b> px</span>
+                  <input type="range" id="captionSize" name="captionSize" min="24" max="64" value="42">
+                </label>
+                <label class="field">
+                  <span>Caption position: <b id="captionMarginValue">300</b></span>
+                  <input type="range" id="captionMargin" name="captionMargin" min="100" max="600" value="300">
+                </label>
+                <label class="field">
+                  <span>Caption color</span>
+                  <input type="color" id="captionColor" name="captionColor" value="#39ff88">
+                </label>
+              </div>
+              <button class="primary-button" id="startButton" type="submit">Generate shorts <span>→</span></button>
+            </section>
+          </form>
+
+          <section class="card youtube-card">
+            <div class="youtube-account-heading">
+              <div class="youtube-brand">
+                <svg viewBox="0 0 24 18" aria-hidden="true"><path fill="#ff0033" d="M23.5 2.8a3 3 0 0 0-2.1-2.1C19.5.2 12 .2 12 .2S4.5.2 2.6.7A3 3 0 0 0 .5 2.8 31 31 0 0 0 0 9s0 3.8.5 6.2a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 9s0-3.8-.5-6.2Z"/><path fill="#fff" d="m9.6 12.8 6.3-3.8-6.3-3.8z"/></svg>
+                <div><h2>Publish to YouTube</h2><p id="youtubeAccountLabel">Checking your connection...</p></div>
+              </div>
+              <span id="youtubeAccountStatus" class="status-dot warning">YouTube not connected</span>
+            </div>
+            <div class="youtube-account-row" id="youtubeAccount" hidden>
+              <img id="youtubeAvatar" alt="" hidden>
+              <div><strong id="youtubeChannelName"></strong><small>Connected YouTube channel</small></div>
+            </div>
+            <button class="secondary-button" id="connectYoutube" type="button">Continue with Google</button>
+            <p class="youtube-message" id="youtubeMessage">Connect a YouTube channel to publish your generated Shorts.</p>
+            <a class="youtube-help-link" id="youtubeSetupHelp" target="_blank" rel="noopener" hidden>Enable YouTube Data API v3 in Google Cloud</a>
+            <details class="oauth-setup" id="oauthSetup" hidden>
+              <summary>OAuth app setup</summary>
+              <p>Configure YouTube Data API v3 and OAuth in Google Cloud. Add this redirect URI and use a Web application client.</p>
+              <code id="redirectUri">http://127.0.0.1:5000/oauth2callback</code>
+              <div class="field-grid youtube-fields">
+                <label class="field"><span>OAuth Client ID</span><input id="youtubeClientId" autocomplete="off" placeholder="...apps.googleusercontent.com"></label>
+                <label class="field"><span>OAuth Client secret</span><input id="youtubeClientSecret" type="password" autocomplete="new-password"></label>
+              </div>
+              <button class="secondary-button" id="saveYoutubeSettings" type="button">Save app setup</button>
+            </details>
+          </section>
+        </div>
+
+        <aside class="preview-column">
+          <div class="preview-card">
+            <div class="preview-heading"><h2>Preview</h2><span class="live-pill">9:16</span></div>
+            <div class="phone">
+              <div class="phone-screen">
+                <video class="phone-video" id="previewVideo" muted controls playsinline></video>
+                <div class="scene-glow"></div>
+                <div class="subject"></div>
+                <div class="caption-preview"><span>MAKE EVERY</span><span class="highlight">MOMENT</span><span>COUNT</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="progress-card" id="progressCard">
+            <div class="progress-heading"><span id="progressLabel">Ready</span><strong id="progressPercent">0%</strong></div>
+            <div class="progress-track"><div id="progressBar"></div></div>
+            <p id="progressMessage">Add a source to begin.</p>
+          </div>
+          <div class="results-card" id="resultsCard" hidden>
+            <h2>Generated shorts</h2>
+            <div id="results"></div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+  <div class="youtube-publish-modal" id="youtubePublishModal" hidden>
+    <button class="modal-backdrop" id="youtubePublishBackdrop" aria-label="Close publishing dialog"></button>
+    <section class="publish-panel" role="dialog" aria-modal="true" aria-labelledby="publishHeading">
+      <button class="modal-close" id="youtubePublishClose" aria-label="Close">×</button>
+      <div class="publish-heading">
+        <svg viewBox="0 0 24 18" aria-hidden="true"><path fill="#ff0033" d="M23.5 2.8a3 3 0 0 0-2.1-2.1C19.5.2 12 .2 12 .2S4.5.2 2.6.7A3 3 0 0 0 .5 2.8 31 31 0 0 0 0 9s0 3.8.5 6.2a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 9s0-3.8-.5-6.2Z"/><path fill="#fff" d="m9.6 12.8 6.3-3.8-6.3-3.8z"/></svg>
+        <div><h2 id="publishHeading">Publish to YouTube</h2><p>Review your clip and choose its visibility.</p></div>
+      </div>
+      <div class="publish-layout">
+        <div class="publish-preview">
+          <video id="publishVideo" controls playsinline></video>
+          <img id="publishThumbnail" alt="Selected video thumbnail">
+        </div>
+        <div class="publish-controls">
+          <div class="publish-account-row">
+            <img id="publishAvatar" alt="" hidden>
+            <div><strong id="publishChannelName">YouTube account not connected</strong><small id="publishAccountHint">Connect with Google to publish.</small></div>
+          </div>
+          <label class="field publish-title-field"><span>Video title (edit before publishing)</span>
+            <input id="publishClipTitle" type="text" maxlength="100" required>
+          </label>
+          <label class="field"><span>Visibility</span>
+            <select id="publishVisibility">
+              <option value="public">Public</option>
+              <option value="unlisted">Unlisted</option>
+              <option value="private">Private</option>
+            </select>
+          </label>
+          <button class="publish-primary" id="publishToYoutube" type="button">Publish to YouTube</button>
+          <p class="publish-status" id="publishStatus" role="status">Ready to publish.</p>
+          <a class="youtube-help-link" id="publishYoutubeSetupHelp" target="_blank" rel="noopener" hidden>Enable YouTube Data API v3 in Google Cloud</a>
+          <p class="publish-warning" id="publishWarning" hidden></p>
+          <div class="publish-progress" id="publishProgress" hidden>
+            <div class="progress-track"><div id="publishProgressBar"></div></div>
+            <strong id="publishProgressPercent">0%</strong>
+          </div>
+          <button class="secondary-button publish-retry" id="retryPublish" type="button" hidden>Retry</button>
+          <a class="youtube-video-link" id="youtubeVideoLink" target="_blank" rel="noopener" hidden>Open on YouTube</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="clip-modal" id="clipModal" hidden>
+    <button class="modal-backdrop" id="modalBackdrop" aria-label="Close preview"></button>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+      <div class="modal-video-wrap">
+        <video id="modalVideo" controls autoplay playsinline></video>
+      </div>
+      <div class="modal-details">
+        <span class="modal-score" id="modalScore"></span>
+        <h2 id="modalTitle"></h2>
+        <p id="modalCaption"></p>
+        <a class="download-button" id="modalDownload" download>Download clip <span>↓</span></a>
+      </div>
+    </div>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

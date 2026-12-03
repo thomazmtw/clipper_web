@@ -1,0 +1,6 @@
+# Optional local Indic-Speak voiceover runtime; large model weights download separately.
+transformers>=5.0
+torch
+snac
+soundfile
+huggingface_hub
